@@ -2893,10 +2893,10 @@ export class BaileysStartupService extends ChannelStartupService {
 
       const linkPreview = options?.linkPreview === false ? false : undefined;
 
-      let previewContext: any = undefined;
-      if (linkPreview !== false && (message as any)?.conversation) {
-        previewContext = await this.generateLinkPreview((message as any).conversation);
-      }
+      // Fork: o upstream 2.4.0 injeta um externalAdReply (gerado por generateLinkPreview) em todo
+      // texto com link, e essas mensagens deixaram de chegar ao destinatário. Voltamos ao
+      // comportamento da 2.3.7: o preview fica a cargo do Baileys (generateHighQualityLinkPreview).
+      const previewContext: any = undefined;
 
       let quoted: WAMessage;
 
