@@ -3910,6 +3910,7 @@ export class BaileysStartupService extends ChannelStartupService {
       call: () => toString({ display_text: button.displayText, phone_number: button.phoneNumber }),
       reply: () => toString({ display_text: button.displayText, id: button.id }),
       copy: () => toString({ display_text: button.displayText, copy_code: button.copyCode }),
+      location: () => toString({ display_text: button.displayText }),
       url: () => toString({ display_text: button.displayText, url: button.url, merchant_url: button.url }),
       pix: () =>
         toString({
@@ -3948,6 +3949,7 @@ export class BaileysStartupService extends ChannelStartupService {
     ['url', 'cta_url'],
     ['call', 'cta_call'],
     ['pix', 'payment_info'],
+    ['location', 'send_location'],
   ]);
 
   private readonly mapKeyType = new Map<KeyType, string>([
@@ -3965,7 +3967,9 @@ export class BaileysStartupService extends ChannelStartupService {
 
     const hasReplyButtons = data.buttons.some((btn) => btn.type === 'reply');
     const hasPixButton = data.buttons.some((btn) => btn.type === 'pix');
-    const hasCTAButtons = data.buttons.some((btn) => btn.type === 'url' || btn.type === 'call' || btn.type === 'copy');
+    const hasCTAButtons = data.buttons.some(
+      (btn) => btn.type === 'url' || btn.type === 'call' || btn.type === 'copy' || btn.type === 'location',
+    );
 
     /* =========================
      * REGRAS DE VALIDAÇÃO
@@ -4081,12 +4085,13 @@ export class BaileysStartupService extends ChannelStartupService {
       },
     };
 
-    // Fork: o celular descarta o botão de copiar (cta_copy) enviado como interactiveMessage cru.
-    // Para ele, volta o embrulho viewOnceMessage da 2.3.7, mantendo o nó <biz> que o Web precisa.
-    // O WhatsApp Web mostra "couldn't load" sem messageVersion 1 nesse formato.
-    const hasCopyButton = data.buttons.some((btn) => btn.type === 'copy');
-    if (hasCopyButton) message.interactiveMessage.nativeFlowMessage.messageVersion = 1;
-    const outgoing: proto.IMessage = hasCopyButton ? { viewOnceMessage: { message } } : message;
+    // Fork: o celular descarta os botões de copiar (cta_copy) e de pedir localização (send_location,
+    // tipo "location" criado no fork) enviados como interactiveMessage cru. Para eles volta o embrulho
+    // viewOnceMessage da 2.3.7, com messageVersion 1, mantendo o nó <biz>. No Web eles aparecem como
+    // "couldn't load"; no celular aparecem certos.
+    const needsWrapper = data.buttons.some((btn) => btn.type === 'copy' || btn.type === 'location');
+    if (needsWrapper) message.interactiveMessage.nativeFlowMessage.messageVersion = 1;
+    const outgoing: proto.IMessage = needsWrapper ? { viewOnceMessage: { message } } : message;
 
     return await this.sendMessageWithTyping(
       data.number,

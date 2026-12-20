@@ -464,7 +464,7 @@ export const buttonsMessageSchema: JSONSchema7 = {
         properties: {
           type: {
             type: 'string',
-            enum: ['reply', 'copy', 'url', 'call', 'pix'],
+            enum: ['reply', 'copy', 'url', 'call', 'pix', 'location'],
           },
           displayText: { type: 'string' },
           id: { type: 'string' },
