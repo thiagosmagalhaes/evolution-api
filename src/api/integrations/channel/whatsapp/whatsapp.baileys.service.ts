@@ -121,6 +121,7 @@ import makeWASocket, {
   generateWAMessageFromContent,
   getAggregateVotesInPollMessage,
   getBinaryNodeChild,
+  getBizNodeForMessage,
   GetCatalogOptions,
   getContentType,
   getDevice,
@@ -4017,7 +4018,7 @@ export class BaileysStartupService extends ChannelStartupService {
           mentioned: data?.mentioned,
         },
         false,
-        [buildInteractiveBizNode()],
+        [this.buttonBizNode(message, data.buttons)],
       );
     }
 
@@ -4091,8 +4092,18 @@ export class BaileysStartupService extends ChannelStartupService {
         mentioned: data?.mentioned,
       },
       false,
-      [buildInteractiveBizNode()],
+      [this.buttonBizNode(message, data.buttons)],
     );
+  }
+
+  /**
+   * Fork: o celular descarta botões de copiar (cta_copy) e PIX (payment_info) quando o nó <biz>
+   * vem com o nome genérico "mixed"; o WhatsApp Web mostra mesmo assim. Para mensagens com esses
+   * botões, o nome do fluxo segue a regra do WhatsApp Web (via Baileys). As demais seguem iguais.
+   */
+  private buttonBizNode(message: proto.IMessage, buttons: SendButtonsDto['buttons']) {
+    const needsNamedFlow = buttons.some((btn) => btn.type === 'copy' || btn.type === 'pix');
+    return (needsNamedFlow && getBizNodeForMessage(message)) || buildInteractiveBizNode();
   }
 
   public async locationMessage(data: SendLocationDto) {
