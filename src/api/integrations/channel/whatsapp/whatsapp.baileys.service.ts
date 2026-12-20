@@ -4077,15 +4077,18 @@ export class BaileysStartupService extends ChannelStartupService {
             from: 'api',
             templateId: v4(),
           }),
-          // Fork: o Baileys sempre envia messageVersion 1; testando se o celular passa a aceitar cta_copy.
-          ...(data.buttons.some((btn) => btn.type === 'copy') ? { messageVersion: 1 } : {}),
         },
       },
     };
 
+    // Fork: o celular descarta o botão de copiar (cta_copy) enviado como interactiveMessage cru.
+    // Para ele, volta o embrulho viewOnceMessage da 2.3.7, mantendo o nó <biz> que o Web precisa.
+    const hasCopyButton = data.buttons.some((btn) => btn.type === 'copy');
+    const outgoing: proto.IMessage = hasCopyButton ? { viewOnceMessage: { message } } : message;
+
     return await this.sendMessageWithTyping(
       data.number,
-      message,
+      outgoing,
       {
         delay: data?.delay,
         presence: 'composing',
