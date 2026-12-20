@@ -4077,6 +4077,8 @@ export class BaileysStartupService extends ChannelStartupService {
             from: 'api',
             templateId: v4(),
           }),
+          // Fork: o Baileys sempre envia messageVersion 1; testando se o celular passa a aceitar cta_copy.
+          ...(data.buttons.some((btn) => btn.type === 'copy') ? { messageVersion: 1 } : {}),
         },
       },
     };
@@ -4097,12 +4099,12 @@ export class BaileysStartupService extends ChannelStartupService {
   }
 
   /**
-   * Fork: o celular descarta botões de copiar (cta_copy) e PIX (payment_info) quando o nó <biz>
-   * vem com o nome genérico "mixed"; o WhatsApp Web mostra mesmo assim. Para mensagens com esses
-   * botões, o nome do fluxo segue a regra do WhatsApp Web (via Baileys). As demais seguem iguais.
+   * Fork: o celular descarta o botão PIX (payment_info) quando o nó <biz> vem com o nome genérico
+   * "mixed"; para ele o nome do fluxo segue a regra do WhatsApp Web (via Baileys). O botão de copiar
+   * fica em "mixed": com o nome "cta_copy" a mensagem não chega nem no Web.
    */
   private buttonBizNode(message: proto.IMessage, buttons: SendButtonsDto['buttons']) {
-    const needsNamedFlow = buttons.some((btn) => btn.type === 'copy' || btn.type === 'pix');
+    const needsNamedFlow = buttons.some((btn) => btn.type === 'pix');
     return (needsNamedFlow && getBizNodeForMessage(message)) || buildInteractiveBizNode();
   }
 
