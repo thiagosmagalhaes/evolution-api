@@ -4083,7 +4083,9 @@ export class BaileysStartupService extends ChannelStartupService {
 
     // Fork: o celular descarta o botão de copiar (cta_copy) enviado como interactiveMessage cru.
     // Para ele, volta o embrulho viewOnceMessage da 2.3.7, mantendo o nó <biz> que o Web precisa.
+    // O WhatsApp Web mostra "couldn't load" sem messageVersion 1 nesse formato.
     const hasCopyButton = data.buttons.some((btn) => btn.type === 'copy');
+    if (hasCopyButton) message.interactiveMessage.nativeFlowMessage.messageVersion = 1;
     const outgoing: proto.IMessage = hasCopyButton ? { viewOnceMessage: { message } } : message;
 
     return await this.sendMessageWithTyping(
